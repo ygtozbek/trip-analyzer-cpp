@@ -8,87 +8,84 @@
 
 using namespace std;
 
-unordered_map<string, long long> bolge_sayac;
-unordered_map<string, unordered_map<int, long long>> slot_sayac;
+static unordered_map<string, long long> zone_map;
+static unordered_map<string, unordered_map<int, long long>> slot_map;
 
-void TripAnalyzer::ingestFile(const string& dosya_adi) {
-    ifstream dosya(dosya_adi);
-    
-    bolge_sayac.clear();
-    slot_sayac.clear();
+void TripAnalyzer::ingestFile(const string& csvPath) {
+    zone_map.clear();
+    slot_map.clear();
 
-    if (!dosya.is_open()) return;
+    ifstream file(csvPath);
+    if (!file.is_open()) return;
 
-    string satir;
-    if (!getline(dosya, satir)) return;
+    string line;
+    if (!getline(file, line)) return;
 
-    while (getline(dosya, satir)) {
-        if (satir.empty()) continue;
-        stringstream ss(satir);
-        string parcalar[6];
-        bool tamam = true;
+    while (getline(file, line)) {
+        if (line.empty()) continue;
 
-        for (int i = 0; i < 6; i++) {
-            if (!getline(ss, parcalar[i], ',')) {
-                tamam = false;
-                break;
-            }
-        }
-        if (!tamam) continue;
+        stringstream ss(line);
+        string parts[6];
+        int col = 0;
+        string temp;
 
-        string bolge = parcalar[1];
-        size_t basla = bolge.find_first_not_of(" \t\r\n");
-        if (basla != string::npos) {
-            size_t bit = bolge.find_last_not_of(" \t\r\n");
-            bolge = bolge.substr(basla, bit - basla + 1);
+        while (getline(ss, temp, ',') && col < 6) {
+            parts[col++] = temp;
         }
 
-        string tarih = parcalar[3];
-        size_t t_basla = tarih.find_first_not_of(" \t\r\n");
-        if (t_basla != string::npos) {
-            size_t t_bit = tarih.find_last_not_of(" \t\r\n");
-            tarih = tarih.substr(t_basla, t_bit - t_basla + 1);
+        if (col < 4) continue;
+
+        string zoneID = parts[1];
+        string timeStr = parts[3];
+
+        size_t first = zoneID.find_first_not_of(" \t\r\n");
+        if (first == string::npos) continue;
+        size_t last = zoneID.find_last_not_of(" \t\r\n");
+        zoneID = zoneID.substr(first, last - first + 1);
+
+        size_t space = timeStr.find(' ');
+        if (space != string::npos && space + 2 < timeStr.length()) {
+            try {
+                int hour = stoi(timeStr.substr(space + 1, 2));
+                if (hour >= 0 && hour <= 23) {
+                    zone_map[zoneID]++;
+                    slot_map[zoneID][hour]++;
+                }
+            } catch (...) { continue; }
         }
-
-        if (tarih.length() < 13) continue;
-        size_t spacePos = tarih.find(' ');
-        if (spacePos == string::npos) continue;
-
-        try {
-            int saat = stoi(tarih.substr(spacePos + 1, 2));
-            if (saat >= 0 && saat <= 23) {
-                bolge_sayac[bolge]++;
-                slot_sayac[bolge][saat]++;
-            }
-        } catch (...) { continue; }
     }
+    file.close();
 }
 
 vector<ZoneCount> TripAnalyzer::topZones(int k) const {
-    vector<ZoneCount> sonuc;
-    for (auto const& cift : bolge_sayac) {
-        sonuc.push_back({cift.first, cift.second});
+    vector<ZoneCount> result;
+    for (auto const& [name, count] : zone_map) {
+        result.push_back({name, count});
     }
-    sort(sonuc.begin(), sonuc.end(), [](const ZoneCount& a, const ZoneCount& b) {
+
+    sort(result.begin(), result.end(), [](const ZoneCount& a, const ZoneCount& b) {
         if (a.count != b.count) return a.count > b.count;
         return a.zone < b.zone;
     });
-    if ((int)sonuc.size() > k) sonuc.resize(k);
-    return sonuc;
+
+    if ((int)result.size() > k) result.resize(k);
+    return result;
 }
 
 vector<SlotCount> TripAnalyzer::topBusySlots(int k) const {
-    vector<SlotCount> sonuc;
-    for (auto const& b_cift : slot_sayac) {
-        for (auto const& s_cift : b_cift.second) {
-            sonuc.push_back({b_cift.first, s_cift.first, s_cift.second});
+    vector<SlotCount> result;
+    for (auto const& [z_name, hours] : slot_map) {
+        for (auto const& [h, c] : hours) {
+            result.push_back({z_name, h, c});
         }
     }
-    sort(sonuc.begin(), sonuc.end(), [](const SlotCount& a, const SlotCount& b) {
+
+    sort(result.begin(), result.end(), [](const SlotCount& a, const SlotCount& b) {
         if (a.count != b.count) return a.count > b.count;
         if (a.zone != b.zone) return a.zone < b.zone;
         return a.hour < b.hour;
     });
-    if ((int)sonuc.size() > k) sonuc.resize(k);
-    return sonuc;
+
+    if ((int)result.size() > k) result.resize(k);
+    return result;
 }
