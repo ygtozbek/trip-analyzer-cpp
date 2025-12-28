@@ -14,10 +14,11 @@ unordered_map<string, unordered_map<int, long long>> slot_sayac;
 
 void TripAnalyzer::ingestFile(const string& dosya_adi) {
     ifstream dosya(dosya_adi);
-    if (!dosya.is_open()) return;
-
+    
     bolge_sayac.clear();
     slot_sayac.clear();
+
+    if (!dosya.is_open()) return;
 
     string satir;
     if (!getline(dosya, satir)) return;
