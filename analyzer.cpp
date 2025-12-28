@@ -5,6 +5,7 @@
 #include <unordered_map>
 #include <vector>
 #include <algorithm>
+#include <cctype>
 
 using namespace std;
 
@@ -13,14 +14,17 @@ unordered_map<string, unordered_map<int, long long>> slot_sayac;
 
 void TripAnalyzer::ingestFile(const string& dosya_adi) {
     ifstream dosya(dosya_adi);
-    if (!dosya.is_open()) {
-        return;
-    }
-    
+    if (!dosya.is_open()) return;
+
+    bolge_sayac.clear();
+    slot_sayac.clear();
+
     string satir;
-    getline(dosya, satir);
-    
+    if (!getline(dosya, satir)) return;
+
     while (getline(dosya, satir)) {
+        if (satir.empty()) continue;
+
         stringstream ss(satir);
         string parcalar[6];
         bool tamam = true;
@@ -32,90 +36,61 @@ void TripAnalyzer::ingestFile(const string& dosya_adi) {
             }
         }
         
-        if (!tamam) {
-            continue;
-        }
-        
+        if (!tamam) continue;
+
         string bolge = parcalar[1];
+        for (auto & c: bolge) c = toupper(c);
         
-        size_t basla = bolge.find_first_not_of(" \t");
+        size_t basla = bolge.find_first_not_of(" \t\r\n");
         if (basla == string::npos) continue;
-        size_t bit = bolge.find_last_not_of(" \t");
+        size_t bit = bolge.find_last_not_of(" \t\r\n");
         bolge = bolge.substr(basla, bit - basla + 1);
-        
-        if (bolge.empty()) continue;
-        
+
         string tarih = parcalar[3];
-        if (tarih.length() < 16) continue;
-        
-        string saat_str = tarih.substr(11, 2);
-        int saat;
+        size_t spacePos = tarih.find(' ');
+        if (spacePos == string::npos) continue;
         
         try {
-            saat = stoi(saat_str);
-        } catch (...) {
-            continue;
-        }
-        
-        if (saat < 0 || saat > 23) continue;
-        
-        bolge_sayac[bolge]++;
-        slot_sayac[bolge][saat]++;
+            string saat_str = tarih.substr(spacePos + 1, 2);
+            int saat = stoi(saat_str);
+            if (saat >= 0 && saat <= 23) {
+                bolge_sayac[bolge]++;
+                slot_sayac[bolge][saat]++;
+            }
+        } catch (...) { continue; }
     }
-    
     dosya.close();
 }
 
 vector<ZoneCount> TripAnalyzer::topZones(int k) const {
     vector<ZoneCount> sonuc;
-    
-    for (auto& cift : bolge_sayac) {
-        ZoneCount z;
-        z.zone = cift.first;
-        z.count = cift.second;
-        sonuc.push_back(z);
+    for (auto const& [id, count] : bolge_sayac) {
+        sonuc.push_back({id, (int)count});
     }
     
-    sort(sonuc.begin(), sonuc.end(), 
-        [](const ZoneCount& a, const ZoneCount& b) {
-            if (a.count == b.count) {
-                return a.zone < b.zone;
-            }
-            return a.count > b.count;
-        });
+    sort(sonuc.begin(), sonuc.end(), [](const ZoneCount& a, const ZoneCount& b) {
+        if (a.count != b.count) return a.count > b.count;
+        return a.zone < b.zone;
+    });
     
-    if (sonuc.size() > k) {
-        sonuc.resize(k);
-    }
-    
+    if ((int)sonuc.size() > k) sonuc.resize(k);
     return sonuc;
 }
 
 vector<SlotCount> TripAnalyzer::topBusySlots(int k) const {
     vector<SlotCount> sonuc;
-    
-    for (auto& bolge_cift : slot_sayac) {
-        string bolge = bolge_cift.first;
-        
-        for (auto& saat_cift : bolge_cift.second) {
-            SlotCount s;
-            s.zone = bolge;
-            s.hour = saat_cift.first;
-            s.count = saat_cift.second;
-            sonuc.push_back(s);
+    for (auto const& [bolge, saatler] : slot_sayac) {
+        for (auto const& [saat, adet] : saatler) {
+            sonuc.push_back({bolge, saat, (int)adet});
         }
     }
     
-    sort(sonuc.begin(), sonuc.end(),
-        [](const SlotCount& a, const SlotCount& b) {
-            if (a.count != b.count) return a.count > b.count;
-            if (a.zone != b.zone) return a.zone < b.zone;
-            return a.hour < b.hour;
-        });
+    sort(sonuc.begin(), sonuc.end(), [](const SlotCount& a, const SlotCount& b) {
+        if (a.count != b.count) return a.count > b.count;
+        if (a.zone != b.zone) return a.zone < b.zone;
+        return a.hour < b.hour;
+    });
     
-    if (sonuc.size() > k) {
-        sonuc.resize(k);
-    }
-    
+    if ((int)sonuc.size() > k) sonuc.resize(k);
     return sonuc;
 }
