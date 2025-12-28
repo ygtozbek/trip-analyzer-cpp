@@ -17,11 +17,15 @@ void TripAnalyzer::ingestFile(const string& dosya_adi) {
         return;
     }
     
-    string satir;
-    if (!getline(dosya, satir)) {
+    dosya.seekg(0, ios::end);
+    if (dosya.tellg() == 0) {
         dosya.close();
         return;
     }
+    dosya.seekg(0, ios::beg);
+    
+    string satir;
+    getline(dosya, satir);
     
     while (getline(dosya, satir)) {
         stringstream ss(satir);
