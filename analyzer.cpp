@@ -18,7 +18,11 @@ void TripAnalyzer::ingestFile(const string& dosya_adi) {
     }
     
     string satir;
-    getline(dosya, satir);
+    
+    if (!getline(dosya, satir)) {
+        dosya.close();
+        return;
+    }
     
     while (getline(dosya, satir)) {
         stringstream ss(satir);
