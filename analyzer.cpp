@@ -18,7 +18,6 @@ void TripAnalyzer::ingestFile(const string& dosya_adi) {
     }
     
     string satir;
-    
     if (!getline(dosya, satir)) {
         dosya.close();
         return;
@@ -26,17 +25,14 @@ void TripAnalyzer::ingestFile(const string& dosya_adi) {
     
     while (getline(dosya, satir)) {
         stringstream ss(satir);
-        string parcalar[6];
-        bool tamam = true;
+        vector<string> parcalar;
+        string parca;
         
-        for (int i = 0; i < 6; i++) {
-            if (!getline(ss, parcalar[i], ',')) {
-                tamam = false;
-                break;
-            }
+        while (getline(ss, parca, ',')) {
+            parcalar.push_back(parca);
         }
         
-        if (!tamam) {
+        if (parcalar.size() != 6) {
             continue;
         }
         
@@ -50,6 +46,12 @@ void TripAnalyzer::ingestFile(const string& dosya_adi) {
         if (bolge.empty()) continue;
         
         string tarih = parcalar[3];
+        
+        size_t basla_t = tarih.find_first_not_of(" \t");
+        if (basla_t == string::npos) continue;
+        size_t bit_t = tarih.find_last_not_of(" \t");
+        tarih = tarih.substr(basla_t, bit_t - basla_t + 1);
+        
         if (tarih.length() < 16) continue;
         
         string saat_str = tarih.substr(11, 2);
