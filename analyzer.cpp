@@ -32,16 +32,10 @@ void TripAnalyzer::ingestFile(const std::string& csvPath) {
         
         std::string zone = "";
         std::string time = "";
-        
-        if (fields.size() == 3) {
-            zone = fields[1];
-            time = fields[2];
-        } else if (fields.size() >= 6) {
-            zone = fields[1];
-            time = fields[3];
-        } else {
-            continue;
-        }
+    
+        if (fields.size() < 6) continue;
+        zone = fields[1];
+        time = fields[3];
         
         if (zone.empty() || time.empty()) continue;
         
