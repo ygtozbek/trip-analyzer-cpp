@@ -16,8 +16,8 @@ struct SlotCount {
 
 class TripAnalyzer {
 private:
-    std::unordered_map<std::string, long long> zoneCounts;
-    std::unordered_map<std::string, std::unordered_map<int, long long>> slotCounts;
+    std::unordered_map<std::string, long long> zones;
+    std::unordered_map<std::string, std::unordered_map<int, long long>> slots;
     
 public:
     void ingestFile(const std::string& csvPath);
