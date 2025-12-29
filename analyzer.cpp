@@ -1,87 +1,114 @@
 #include "analyzer.h"
 #include <fstream>
-#include <sstream>
-#include <unordered_map>
-#include <vector>
 #include <algorithm>
-#include <string>
-#include <cctype>
 
-using namespace std;
-
-void TripAnalyzer::ingestFile(const string& csvPath) {
-    ifstream file(csvPath);
+void TripAnalyzer::ingestFile(const std::string& csvPath) {
+    std::ifstream file(csvPath);
     if (!file.is_open()) return;
     
-    string line;
-    getline(file, line);
+    std::string line;
+    bool first = true;
     
-    while (getline(file, line)) {
-        if (line.empty()) continue;
-        
-        stringstream ss(line);
-        string tripId, zoneId, dropoff, timeStr, fare, distance;
-        
-        if (!getline(ss, tripId, ',') || 
-            !getline(ss, zoneId, ',') || 
-            !getline(ss, dropoff, ',') || 
-            !getline(ss, timeStr, ',')) {
+    while (std::getline(file, line)) {
+        if (first) {
+            first = false;
             continue;
         }
         
-        if (zoneId.empty() || timeStr.length() < 16) continue;
+        if (line.empty()) continue;
         
-        int hour;
+        std::vector<std::string> fields;
+        std::string temp = "";
+        
+        for (size_t i = 0; i < line.size(); i++) {
+            if (line[i] == ',') {
+                fields.push_back(temp);
+                temp = "";
+            } else {
+                temp += line[i];
+            }
+        }
+        fields.push_back(temp);
+        
+        std::string zone = "";
+        std::string time = "";
+        
+        if (fields.size() == 3) {
+            zone = fields[1];
+            time = fields[2];
+        } else if (fields.size() >= 6) {
+            zone = fields[1];
+            time = fields[3];
+        } else {
+            continue;
+        }
+        
+        if (zone.empty() || time.empty()) continue;
+        
+        size_t space = time.find(' ');
+        if (space == std::string::npos) continue;
+        
+        size_t colon = time.find(':', space);
+        if (colon == std::string::npos) continue;
+        
+        std::string h = time.substr(space + 1, colon - space - 1);
+        int hour = -1;
+        
         try {
-            hour = stoi(timeStr.substr(11, 2));
-            if (hour < 0 || hour > 23) continue;
+            hour = std::stoi(h);
         } catch (...) {
             continue;
         }
         
-        zoneCounts[zoneId]++;
-        slotCounts[zoneId][hour]++;
+        if (hour < 0 || hour > 23) continue;
+        
+        zones[zone]++;
+        slots[zone][hour]++;
     }
+    
+    file.close();
 }
 
-vector<ZoneCount> TripAnalyzer::topZones(int k) const {
-    vector<ZoneCount> result;
+std::vector<ZoneCount> TripAnalyzer::topZones(int k) const {
+    std::vector<ZoneCount> result;
     
-    for (const auto& p : zoneCounts) {
-        result.push_back({p.first, p.second});
+    for (auto& p : zones) {
+        ZoneCount zc;
+        zc.zone = p.first;
+        zc.count = p.second;
+        result.push_back(zc);
     }
     
-    sort(result.begin(), result.end(), [](const ZoneCount& a, const ZoneCount& b) {
+    std::sort(result.begin(), result.end(), [](const ZoneCount& a, const ZoneCount& b) {
         if (a.count != b.count) return a.count > b.count;
         return a.zone < b.zone;
     });
     
-    if (k > 0 && (size_t)k < result.size()) {
-        result.resize(k);
-    }
+    if (result.size() > (size_t)k) result.resize(k);
     
     return result;
 }
 
-vector<SlotCount> TripAnalyzer::topBusySlots(int k) const {
-    vector<SlotCount> result;
+std::vector<SlotCount> TripAnalyzer::topBusySlots(int k) const {
+    std::vector<SlotCount> result;
     
-    for (const auto& zonePair : slotCounts) {
-        string zone = zonePair.first;
-        for (const auto& hourPair : zonePair.second) {
-            result.push_back({zone, hourPair.first, hourPair.second});
+    for (auto& z : slots) {
+        for (auto& h : z.second) {
+            SlotCount sc;
+            sc.zone = z.first;
+            sc.hour = h.first;
+            sc.count = h.second;
+            result.push_back(sc);
         }
     }
     
-    sort(result.begin(), result.end(), [](const SlotCount& a, const SlotCount& b) {
+    std::sort(result.begin(), result.end(), [](const SlotCount& a, const SlotCount& b) {
         if (a.count != b.count) return a.count > b.count;
         if (a.zone != b.zone) return a.zone < b.zone;
         return a.hour < b.hour;
     });
     
-    if (k > 0 && (size_t)k < result.size()) {
-        result.resize(k);
-    }
+    if (result.size() > (size_t)k) result.resize(k);
     
     return result;
 }
