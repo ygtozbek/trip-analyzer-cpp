@@ -6,7 +6,7 @@ Bahçeşehir University CMP2003 Data Structures and Algorithms course term proje
 - **Course:** CMP2003 - Data Structures and Algorithms
 - **University:** Bahçeşehir University
 - **Year:** 2025-2026
-- **Team:** icardisevdallari
+- **Team:** icardisevdalilari
 
 ## 🎯 What It Does
 Analyzes trip data from CSV files and finds:
