@@ -1,84 +1,74 @@
-# 🚖 Trip Analyzer - CMP2003 Term Project
+# Trip Analyzer
 
-Bahçeşehir University CMP2003 Data Structures and Algorithms course term project.
+A C++17 command-line tool that reads trip records from a CSV file and reports the 10 busiest pickup zones and the 10 busiest (zone, hour) time slots. It is built to handle large files with millions of rows and to skip malformed lines without crashing.
 
-## 📚 Project Info
-- **Course:** CMP2003 - Data Structures and Algorithms
-- **University:** Bahçeşehir University
-- **Year:** 2025-2026
-- **Team:** icardisevdalilari
+Developed as a team term project for CMP2003 Data Structures and Algorithms at Bahçeşehir University (2025-2026).
 
-## 🎯 What It Does
-Analyzes trip data from CSV files and finds:
-- Top 10 busiest pickup zones
-- Top 10 busiest time slots (zone + hour)
+## How it works
 
-## 🛠️ Technologies Used
-- C++17
-- STL (unordered_map, vector, algorithm)
-- Catch2 for testing
+Each row is parsed once. The pickup zone and the hour of the pickup time are extracted, and two hash tables keep running counts:
 
-## 📊 Data Structures
-- `unordered_map` for zone counting (O(1) lookup)
-- Nested `unordered_map` for (zone, hour) pairs
-- Vector for sorting results
+- `unordered_map<string, long long>` for trips per zone
+- `unordered_map<string, unordered_map<int, long long>>` for trips per zone and hour
 
-## ⚡ Performance
-- O(n) data ingestion
-- O(k log k) sorting (k = unique entries)
-- Handles 2M+ rows efficiently
+After ingestion, the counts are copied into vectors and sorted. Ties are broken deterministically: by count (descending), then zone name, then hour.
 
-## 🧪 Test Results
-Passes all test categories:
-- **Category A (15%):** Robustness tests ✅
-- **Category B (20%):** Sorting & tie-breaking ✅
-- **Category C (35%):** Performance tests ✅
+Rows that are empty, have missing fields or contain an invalid timestamp or hour are skipped.
 
-**Total Score: 70/70** 🎉
+| Step | Complexity |
+|------|------------|
+| Ingestion | O(n), n = number of rows |
+| Sorting | O(k log k), k = number of unique zones or slots |
 
-## 📁 Files
-- `analyzer.h` - Class definition
-- `analyzer.cpp` - Implementation
-- `main.cpp` - Test driver
-- `test_trip_analyzer.cpp` - Test suite
-- `SmallTrips.csv` - Sample data
+## Build and run
 
-## 🚀 Build & Run
+Requires `g++` with C++17 support and `make`.
 
-### Compile everything:
 ```bash
-make
+make          # build the app and the test runner
+make run      # run on SmallTrips.csv
+make test     # run the full Catch2 test suite
+make clean    # remove build files
 ```
 
-### Run main application:
-```bash
-make run
+Individual tests can be run with `make A1`, `make B2`, `make C3`, etc.
+
+## Example output
+
+Running `make run` on the included `SmallTrips.csv` (5,000 rows):
+
+```
+TOP_ZONES
+ZONE_MAIN_A,506
+ZONE_MAIN_B,498
+zone01,134
+ZONE01,133
+...
+TOP_SLOTS
+ZONE_MAIN_A,11,31
+ZONE_MAIN_A,23,28
+ZONE_MAIN_B,9,28
+...
+EXEC_MS
+3
 ```
 
-### Run all tests:
-```bash
-make test
-```
+## Tests
 
-### Run specific test categories:
-```bash
-make A    # Robustness tests
-make B    # Sorting tests
-make C    # Performance tests
-```
+The Catch2 test suite (`test_trip_analyzer.cpp`) covers three areas:
 
-### Run individual tests:
-```bash
-make A1   # Empty file test
-make B1   # Tie-breaker test
-make C1   # High cardinality test
-# ... etc
-```
+- **Robustness:** dirty data, empty files and malformed rows
+- **Sorting:** correct ordering and tie-breaking
+- **Performance:** high-cardinality and large inputs
 
-### Clean build files:
-```bash
-make clean
-```
+All 9 test cases pass.
 
-## 📝 Notes
-This project implements efficient CSV parsing and aggregation using hash tables and custom sorting for deterministic output.
+## Files
+
+| File | Description |
+|------|-------------|
+| `analyzer.h` / `analyzer.cpp` | `TripAnalyzer` class and implementation |
+| `main.cpp` | Runs the analyzer on the sample file and prints results |
+| `test_trip_analyzer.cpp` | Catch2 test suite |
+| `SmallTrips.csv` | Sample dataset |
+| `catch_amalgamated.*` | Catch2 single-file test framework |
