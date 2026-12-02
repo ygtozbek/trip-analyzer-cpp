@@ -44,7 +44,6 @@ C: $(TESTBIN)
 
 # ---------------- per-test targets (point tests) ----------------
 # These assume your TEST_CASE names include "A1", "A2", ... OR you tagged them.
-# In your provided test file, they are named like "A1 (5%) ...", etc. :contentReference[oaicite:3]{index=3}
 A1: $(TESTBIN)
 	./$(TESTBIN) "A1*" -r console -s
 
